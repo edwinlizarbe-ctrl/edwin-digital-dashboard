@@ -28,7 +28,7 @@ test('inicio de sesión escritorio: jerarquía y navegación', async ({ page }, 
   await mockCrm(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Bienvenido a Edwin CRM/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Bienvenidos mis flores de la primavera/i })).toBeVisible();
   await expect(page.locator('#login-form input[name=email]')).toBeVisible();
   await expect(page.locator('#login-form input[name=password]')).toBeVisible();
   await noOverflow(page);
@@ -41,7 +41,7 @@ test('inicio de sesión móvil oscuro: legibilidad', async ({ page }, testInfo) 
   await page.addInitScript(() => localStorage.setItem('ed-theme-v3', 'dark'));
   await mockCrm(page);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Bienvenido a Edwin CRM/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Bienvenidos mis flores de la primavera/i })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await noOverflow(page);
   await page.screenshot({ path: testInfo.outputPath('login-movil-oscuro.png'), fullPage: true, animations: 'disabled' });

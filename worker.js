@@ -15,6 +15,7 @@ import { handleAssistantApi } from './assistant-api.js';
 import { handleFeaturesApi, ensureBusinessFeature } from './feature-access.js';
 import { handleZernioApi } from './zernio.js';
 import { handleSignup, handleOnboardingBusiness } from './signup.js';
+import { handlePilotPayments } from './pilot-payments.js';
 import { handleRequestReset, handleResetPassword } from './password-reset.js';
 import { handleSiteCreate } from './site-registration.js';
 /**
@@ -190,6 +191,7 @@ async function handleApi(req, env) {
   if(path==='/api/admin/invite-blog-editor')return adminInviteBlogEditor(req,env,s);
   if(path==='/api/admin/accounts/suspension')return manageSuspension(req,env,s);
   if(path==='/api/admin/lifecycle')return handleAdminLifecycle(req,env,s);
+  if(path==='/api/admin/pilot-payments')return handlePilotPayments(req,env,s);
   if(path==='/api/admin/invite')return adminInvite(req,env,s);
   if(path==='/api/client/features'||path.startsWith('/api/admin/business-features'))return handleFeaturesApi(req,env,s);
   if (path.startsWith('/api/zernio/')) return handleZernioApi(req, env, s);
