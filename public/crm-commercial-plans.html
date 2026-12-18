@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Edwin CRM · Planes piloto</title>
+<style>
+:root{font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:#eaf2ff;background:#09162c;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0}a{color:#b9dcff;text-decoration:none}a:hover{text-decoration:underline}.wrap{max-width:1120px;margin:auto;padding:0 24px}header{border-bottom:1px solid #263953}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:70px}.brand{font-weight:850;font-size:22px;color:#fff}.brand b{color:#75d5ff}main{padding:60px 0 75px;background:radial-gradient(ellipse 650px 300px at 50% 0,#1f4d8c75,transparent)}h1{font-size:clamp(34px,5vw,58px);margin:0 0 16px;line-height:1.1;letter-spacing:-.04em}h2{font-size:23px;margin:0 0 8px;line-height:1.2}p{color:#c1cfe4}.lead{max-width:720px;font-size:18px;margin:0 0 32px}.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.plan{display:flex;flex-direction:column;background:#12243e;border:1px solid #3b5377;border-radius:18px;padding:25px;min-width:0}.plan.featured{border:2px solid #66b8ff;background:#163458}.audience{margin:0;color:#b7d9ff;font-size:14px}.price{font-size:36px;font-weight:800;letter-spacing:-.04em;margin:18px 0}.price small{font-size:14px;color:#c5d7f0;font-weight:500;letter-spacing:0}.plan p:last-of-type{flex:1}.btn{font:inherit;font-weight:750;background:#2563eb;color:white;border:1px solid #2563eb;border-radius:10px;padding:12px 18px;min-height:48px;cursor:pointer;text-align:center}.btn:hover{background:#1d4ed8}.btn:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #78dbc6;outline-offset:4px}.draft{margin-top:30px;background:#10233e;border:1px solid #3b5377;padding:24px;border-radius:14px}textarea{width:100%;min-height:114px;resize:vertical;border:1px solid #6984a7;color:#fff;background:#0b192f;padding:14px;border-radius:10px;font:inherit}footer .wrap{border-top:1px solid #293e60;padding-top:22px;padding-bottom:22px;color:#b8c8df;font-size:14px}.notice{border-left:3px solid #80d9ca;padding-left:14px;max-width:900px}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.status{margin:8px 0 0;color:#b4dfda}
+@media(max-width:760px){.plans{grid-template-columns:1fr}.wrap{padding:0 18px}main{padding-top:40px}.btn{width:100%}.plan{padding:21px}header .wrap{flex-wrap:wrap;padding-top:12px;padding-bottom:12px}}
+</style></head>
+<body><header><div class="wrap"><a class="brand" href="/edwin-crm.html">Edwin <b>CRM</b></a><a href="/crm-demo.html">Ver demostración</a></div></header>
+<main><div class="wrap"><h1>Elige cómo quieres crecer.</h1>
+<p class="lead">Tres propuestas de precio mensual para conversar sobre el piloto de Edwin CRM. No son planes contratables todavía: el alcance se confirma individualmente antes de cualquier pago.</p>
+<div id="plans" class="plans" aria-label="Propuestas de planes"></div>
+<noscript><p>Activa JavaScript para comparar las propuestas. No se recopilan tus datos.</p></noscript>
+<section class="draft" id="proposal" hidden aria-labelledby="proposal-title">
+<h2 id="proposal-title">Comparte tu interés</h2><p>Copia este mensaje y compártelo con el responsable de Edwin CRM que te haya invitado. No se envía ninguna solicitud desde esta página.</p>
+<label for="message">Mensaje para copiar</label><textarea id="message" readonly></textarea>
+<div class="controls"><button type="button" id="copy" class="btn">Copiar mensaje</button><a href="/crm-demo.html">Explorar la demo con datos ficticios</a></div>
+<p id="feedback" class="status" role="status" aria-live="polite"></p>
+</section><p class="notice">No hay registro de pagos, renovación automática ni recopilación de datos en esta página. Las integraciones, condiciones finales y habilitación de cuentas requieren validación. Los planes propuestos no modifican los permisos de tu cuenta.</p>
+</div></main><footer><div class="wrap"><a href="/edwin-crm.html">Volver a Edwin CRM</a></div></footer>
+<script type="module">
+import {COMMERCIAL_PLANS,formatPEN,pilotProposal} from './crm-commercial-plans.js';
+const root=document.getElementById('plans'),proposal=document.getElementById('proposal'),message=document.getElementById('message'),feedback=document.getElementById('feedback');
+for(const [id,plan] of Object.entries(COMMERCIAL_PLANS)){
+ const card=document.createElement('article');card.className='plan'+(id==='profesional'?' featured':'');
+ const title=document.createElement('h2');title.textContent=plan.name;
+ const audience=document.createElement('p');audience.className='audience';audience.textContent=plan.audience;
+ const price=document.createElement('div');price.className='price';price.append(document.createTextNode(formatPEN(plan.amount_minor)+' '));const cadence=document.createElement('small');cadence.textContent='/ mes (referencial)';price.append(cadence);
+ const desc=document.createElement('p');desc.textContent=plan.description;
+ const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Preparar mensaje';button.setAttribute('aria-label','Preparar mensaje para el plan '+plan.name);
+ button.addEventListener('click',()=>{proposal.hidden=false;message.value=pilotProposal(id);feedback.textContent='';message.focus();message.select();});
+ card.append(title,audience,price,desc,button);root.append(card);
+}
+document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(message.value);feedback.textContent='Mensaje copiado. Compártelo con tu contacto; no se ha enviado.';}catch{message.focus();message.select();feedback.textContent='Selecciona y copia el mensaje manualmente.';}});
+</script></body></html>
