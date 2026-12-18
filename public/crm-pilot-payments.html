@@ -1,0 +1,73 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>Edwin CRM · Ingresos piloto</title>
+<style>
+:root{font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f2f6fc;color:#172843}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1000px;margin:auto;padding:28px 20px 50px}a{color:#174fc5}h1{font-size:clamp(30px,5vw,42px);letter-spacing:-.04em;line-height:1.15;margin:22px 0 8px}h2{font-size:22px;margin:0 0 15px}p{color:#425777}.panel{background:white;border:1px solid #d6e0ee;border-radius:16px;padding:clamp(18px,4vw,27px);margin-top:20px}.notice{background:#fff6de;color:#644b16;border:1px solid #ebd299;padding:14px;border-radius:10px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}label{display:block;font-weight:650;margin-bottom:5px}select,input[type=month]{width:100%;font:inherit;color:#172843;min-height:45px;border:1px solid #a4b4cb;border-radius:8px;padding:8px 10px;background:white}input[type=checkbox]{width:20px;height:20px;flex:none}.check{display:flex;align-items:flex-start;gap:10px;margin:18px 0}.button{font:inherit;font-weight:750;color:white;background:#2158d4;border:0;border-radius:9px;padding:12px 18px;min-height:48px;cursor:pointer}.button:disabled{opacity:.55;cursor:not-allowed}:focus-visible{outline:3px solid #2158d4;outline-offset:3px}.metrics{display:flex;flex-wrap:wrap;gap:16px;margin:12px 0 20px}.metric{min-width:180px;padding:13px 17px;background:#edf3fe;border-radius:11px}.metric strong{display:block;font-size:28px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;border-bottom:1px solid #e2e9f4;padding:12px 10px}th{font-size:14px;color:#4e6687}#status{color:#1d4b91;font-weight:600}.error{color:#a32424!important}fieldset{margin:0;padding:0;border:none;min-width:0}fieldset:disabled{opacity:.6}[hidden]{display:none!important}@media(max-width:620px){.fields{grid-template-columns:1fr}.button{width:100%}.wrap{padding:18px 14px 35px}}
+</style></head><body><main class="wrap">
+<a href="/">← Volver al panel</a><h1>Ingresos piloto</h1>
+<p>Registro administrativo de pagos externos verificados. No es una pasarela de pago ni modifica permisos.</p>
+<p id="status" role="status" aria-live="polite">Comprobando acceso…</p>
+<section id="admin" hidden>
+<div class="panel"><label for="business">Empresa autorizada</label><select id="business"><option value="">Selecciona una empresa</option></select></div>
+<div class="panel" id="history" hidden><h2>Historial de confirmaciones</h2><div class="metrics"><div class="metric"><span>Registros mostrados</span><strong id="count">—</strong></div><div class="metric"><span>Importe registrado</span><strong id="total">—</strong></div></div>
+<div class="table-wrap"><table><thead><tr><th>Período</th><th>Plan</th><th>Importe</th><th>Registrado</th></tr></thead><tbody id="rows"></tbody></table></div><p>Máximo 100 períodos recientes de la empresa seleccionada. No representa ganancias netas, saldo bancario ni suscripciones activas.</p></div>
+<section class="panel"><h2>Registrar confirmación manual</h2>
+<p class="notice">Usa este registro únicamente cuando el depósito externo haya sido comprobado y el piloto esté autorizado. No introduzcas información bancaria, tarjetas o datos de clientes. Una confirmación no activa acceso; no hay edición, reembolsos ni facturación en este módulo.</p>
+<form id="payment"><fieldset id="fields" disabled><div class="fields">
+<div><label for="plan">Plan piloto acordado</label><select id="plan" required></select></div>
+<div><label for="period">Período del servicio</label><input id="period" type="month" min="2000-01" max="2099-12" required></div></div>
+<label class="check"><input id="verified" type="checkbox" required><span>He verificado externamente el importe íntegro de este plan y el período indicado.</span></label>
+<button class="button" type="submit">Registrar pago verificado</button></fieldset></form></section>
+</section></main>
+<script type="module">
+import {COMMERCIAL_PLANS,formatPEN,getCommercialPlan} from './crm-commercial-plans.js';
+const get=id=>document.getElementById(id),business=get('business'),status=get('status'),fields=get('fields'),history=get('history'),rows=get('rows'),verified=get('verified'),period=get('period'),plan=get('plan');
+let generation=0,writing=false;
+function inform(message,error=false){status.textContent=message;status.classList.toggle('error',error);}
+async function api(path,init={}){
+ const r=await fetch(path,{...init,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json',...(init.headers||{})}});
+ const data=await r.json().catch(()=>null);
+ if(!r.ok||!data)throw Error(data?.error||'No se pudo verificar la respuesta.');
+ return data;
+}
+for(const [id,p] of Object.entries(COMMERCIAL_PLANS)){const o=document.createElement('option');o.value=id;o.textContent=p.name+' · '+formatPEN(p.amount_minor);plan.append(o);}
+function emptyHistory(){history.hidden=true;rows.replaceChildren();get('count').textContent='—';get('total').textContent='—';}
+async function loadHistory(success=''){
+ const id=business.value,key=++generation;fields.disabled=true;verified.checked=false;emptyHistory();
+ if(!id){inform('Selecciona una empresa.');return;}
+ inform('Consultando confirmaciones…');
+ try{
+  const result=await api('/api/admin/pilot-payments?business_id='+encodeURIComponent(id));
+  if(key!==generation)return;
+  if(!result.enabled||!Array.isArray(result.records))throw Error('Registro no disponible.');
+  let total=0;for(const record of result.records){
+   if(record.business_id!==id||record.currency!=='PEN'||!Number.isSafeInteger(record.amount_minor)||record.amount_minor<0)throw Error('Registro no válido.');
+   const tr=document.createElement('tr');
+   for(const value of [String(record.period_start).slice(0,7),getCommercialPlan(record.plan)?.name||record.plan,formatPEN(record.amount_minor),String(record.recorded_at).slice(0,10)]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+   rows.append(tr);total+=record.amount_minor;
+  }
+  history.hidden=false;get('count').textContent=String(result.records.length);get('total').textContent=formatPEN(total);
+  inform(success||'Historial actualizado.');fields.disabled=writing;
+ }catch(e){if(key===generation){emptyHistory();inform(e.message,true);}}
+}
+business.addEventListener('change',()=>loadHistory());
+get('payment').addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(writing||fields.disabled||!business.value||!verified.checked)return;
+ const id=business.value,body={business_id:id,plan:plan.value,period:period.value,verified_external:true};
+ const key=++generation;writing=true;fields.disabled=true;business.disabled=true;inform('Registrando confirmación…');
+ try{
+  const result=await api('/api/admin/pilot-payments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(result.ok!==true)throw Error('Confirmación no verificada.');
+  if(key===generation)await loadHistory('Pago registrado. No se activaron suscripciones ni accesos.');
+ }catch(e){if(key===generation){const message=e.message;await loadHistory();inform(message,true);}}
+ finally{writing=false;business.disabled=false;if(!history.hidden)fields.disabled=false;}
+});
+(async()=>{
+ try{
+  const me=await api('/api/me');if(me.user?.role!=='admin')throw Error('Acceso exclusivo del administrador.');
+  const data=await api('/api/businesses');if(!Array.isArray(data.businesses))throw Error('No se pudieron verificar las empresas.');
+  for(const item of data.businesses){const o=document.createElement('option');o.value=item.id;o.textContent=item.name;business.append(o);}
+  get('admin').hidden=false;inform('Selecciona una empresa para verificar si el registro está habilitado.');
+ }catch(e){get('admin').hidden=true;inform(e.message,true);}
+})();
+</script></body></html>
