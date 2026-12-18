@@ -64,7 +64,8 @@ test('migration is scoped to new ledger with append-only service-role grant and 
 });
 test('commercial links and endpoint present; production config not changed by this module',()=>{
  const commercial=readFileSync(new URL('../public/edwin-crm.html',import.meta.url),'utf8');
- const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const link=readFileSync(new URL('../public/crm-pilot-admin-link.js',import.meta.url),'utf8');
+ const index=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
  const worker=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
- assert.match(commercial,/href="\/crm-commercial-plans.html"/);assert.match(app,/href="\/crm-pilot-payments.html"/);assert.match(worker,/path==='\/api\/admin\/pilot-payments'\)return handlePilotPayments\(req,env,s\)/);
+ assert.match(commercial,/href="\/crm-commercial-plans.html"/);assert.match(link,/crm-pilot-payments.html/);assert.match(link,/admin-quick-actions/);assert.match(index,/crm-pilot-admin-link.js/);assert.match(worker,/path==='\/api\/admin\/pilot-payments'\)return handlePilotPayments\(req,env,s\)/);
 });
